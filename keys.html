@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Add Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background-color: #1a1a1a;
+            padding: 15px 0;
+            border-bottom: 1px solid #333;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #4a90e2;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav li {
+            margin-left: 20px;
+        }
+
+        nav a {
+            color: #cccccc;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        nav a:hover, nav a.active {
+            color: #ffffff;
+            background-color: #333;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px 0;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .key-display {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 30px 0;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .key-display h2 {
+            margin-bottom: 20px;
+            color: #4a90e2;
+        }
+
+        .key-value {
+            font-family: 'Courier New', monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background-color: #2a2a2a;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            word-break: break-all;
+        }
+
+        .expiry-info {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333;
+        }
+
+        .expiry-time {
+            font-weight: 600;
+            color: #4a90e2;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: #4a90e2;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #3a7bc8;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: #4a90e2;
+            border: 1px solid #4a90e2;
+        }
+
+        .btn-secondary:hover {
+            background-color: rgba(74, 144, 226, 0.1);
+        }
+
+        .btn-danger {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #d32f2f;
+        }
+
+        .btn-warning {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #f57c00;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+
+        .admin-panel {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 30px 0;
+            border: 1px solid #333;
+        }
+
+        .admin-panel h2, .admin-panel h3 {
+            margin-bottom: 20px;
+            color: #4a90e2;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            background-color: #2a2a2a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: white;
+        }
+
+        /* Fixed table styling - no width restrictions that cause overflow */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 20px;
+            background-color: #2a2a2a;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .key-table {
+            width: 100%;
+            min-width: 800px; /* Minimum width to prevent cramping */
+            border-collapse: collapse;
+            background-color: transparent;
+        }
+
+        .key-table th, .key-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #444;
+            white-space: nowrap;
+        }
+
+        .key-table th {
+            background-color: #333;
+            font-weight: 600;
+            color: #ffffff;
+            position: sticky;
+            top: 0;
+        }
+
+        .key-table tr:nth-child(even) {
+            background-color: #252525;
+        }
+
+        .key-table tr:hover {
+            background-color: #333;
+        }
+
+        /* Make key column slightly smaller but not restrictive */
+        .key-table th:nth-child(1), .key-table td:nth-child(1) { 
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-valid {
+            color: #4CAF50;
+        }
+
+        .status-expired {
+            color: #F44336;
+        }
+
+        .status-lifetime {
+            color: #FFC107;
+        }
+
+        .status-revoked {
+            color: #FF9800;
+            text-decoration: line-through;
+        }
+
+        .copy-message {
+            margin-top: 10px;
+            color: #4CAF50;
+            display: none;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+
+        .toast {
+            padding: 15px 25px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            pointer-events: auto;
+            word-break: break-word;
+            max-width: 100%;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            background-color: #4CAF50;
+        }
+
+        .toast.error {
+            background-color: #F44336;
+        }
+
+        .toast.info {
+            background-color: #2196F3;
+        }
+
+        .key-verification {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 30px 0;
+            border: 1px solid #333;
+            text-align: center;
+        }
+
+        .key-verification h2 {
+            margin-bottom: 20px;
+            color: #4a90e2;
+        }
+
+        .buy-keys {
+            background-color: #1e1e1e;
+            border-radius: 8px;
+            padding: 30px;
+            margin: 30px 0;
+            border: 1px solid #333;
+        }
+
+        .buy-keys h2 {
+            margin-bottom: 20px;
+            color: #4a90e2;
+            text-align: center;
+        }
+
+        .pricing-plans {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .pricing-card {
+            background-color: #252525;
+            border-radius: 8px;
+            padding: 25px;
+            width: 280px;
+            border: 1px solid #333;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .pricing-card h3 {
+            color: #4a90e2;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .price {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ffffff;
+        }
+
+        .price span {
+            font-size: 1rem;
+            color: #aaaaaa;
+        }
+
+        .pricing-features {
+            margin-bottom: 25px;
+            flex-grow: 1;
+        }
+
+        .pricing-features li {
+            margin-bottom: 10px;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .pricing-features li:before {
+            content: "\f00c";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            position: absolute;
+            left: 0;
+            color: #4CAF50;
+        }
+
+        .pricing-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px 0;
+            color: #777;
+            font-size: 0.9rem;
+            border-top: 1px solid #333;
+            margin-top: 40px;
+        }
+
+        /* Key generation buttons styling */
+        .key-generation-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .key-generation-buttons .btn {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            nav ul {
+                margin-top: 15px;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 5px;
+            }
+
+            nav li {
+                margin: 0 5px;
+            }
+
+            nav a {
+                padding: 6px 10px;
+                font-size: 0.9rem;
+            }
+
+            .key-value {
+                font-size: 1.2rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .pricing-plans {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .pricing-card {
+                width: 100%;
+                max-width: 350px;
+                margin: 0 10px;
+            }
+
+            .price {
+                font-size: 1.8rem;
+            }
+
+            .pricing-features {
+                font-size: 0.9rem;
+            }
+
+            .toast-container {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+
+            .container {
+                width: 95%;
+                padding: 15px;
+            }
+
+            .admin-panel {
+                padding: 20px;
+                margin: 20px 0;
+            }
+
+            .form-group {
+                margin-bottom: 15px;
+            }
+
+            .key-table {
+                font-size: 0.85rem;
+                min-width: 600px; /* Smaller minimum on mobile */
+            }
+
+            .key-table th, .key-table td {
+                padding: 8px 10px;
+            }
+
+            .btn-sm {
+                padding: 4px 8px;
+                font-size: 0.75rem;
+            }
+
+            .key-verification {
+                padding: 20px;
+                margin: 20px 0;
+            }
+
+            .logo {
+                font-size: 1.3rem;
+                text-align: center;
+            }
+
+            .buy-keys {
+                padding: 20px;
+            }
+
+            .buy-keys h2 {
+                font-size: 1.5rem;
+            }
+
+            .pricing-card h3 {
+                font-size: 1.2rem;
+            }
+
+            .key-generation-buttons {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .key-generation-buttons .btn {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast notification container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">Meteorite Key System</div>
+                <nav>
+                    <ul>
+                        <li><a href="#" class="active" onclick="showTab('main')">Key Generator</a></li>
+                        <li><a href="#" onclick="showTab('buy')">Buy Keys</a></li>
+                        <li><a href="#" onclick="showTab('admin')">Admin Panel</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Main Tab -->
+        <div id="main" class="tab-content active">
+            <div class="container">
+                <div class="key-display">
+                    <h2><i class="fas fa-key"></i> Get Your Access Key</h2>
+                    <p style="margin-bottom: 20px;">Complete the work.ink verification to receive your 24-hour access key</p>
+                    
+                    <button class="btn btn-primary" id="getKeyBtn">
+                        <i class="fas fa-key"></i> Get Key (Complete work.ink)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Buy Keys Tab -->
+        <div id="buy" class="tab-content">
+            <div class="container">
+                <div class="buy-keys">
+                    <h2><i class="fas fa-shopping-cart"></i> Purchase Keys</h2>
+                    <p style="text-align: center; margin-bottom: 20px;">Choose a plan that fits your needs</p>
+                    
+                    <div class="pricing-plans">
+                        <div class="pricing-card">
+                            <h3>Daily Key</h3>
+                            <div class="price">Free <span>/ 24 hours</span></div>
+                            <ul class="pricing-features">
+                                <li>24 Hour Access</li>
+                                <li>Instant Delivery</li>
+                                <li>Auto Activation</li>
+                                <li>24/7 Support</li>
+                            </ul>
+                            <a href="https://work.ink" class="btn btn-primary pricing-btn">
+                                <i class="fas fa-shopping-cart"></i> Get key now
+                            </a>
+                        </div>
+                        
+                        <div class="pricing-card">
+                            <h3>Lifetime Key</h3>
+                            <div class="price">$29.99 <span>/ forever</span></div>
+                            <ul class="pricing-features">
+                                <li>Permanent Access</li>
+                                <li>Instant Delivery</li>
+                                <li>Auto Activation</li>
+                                <li>24/7 Support</li>
+                                <li>Priority Updates</li>
+                            </ul>
+                            <a href="https://www.paypal.com/checkoutnow?token=YOUR_PAYPAL_TOKEN_LIFETIME" class="btn btn-primary pricing-btn">
+                                <i class="fas fa-shopping-cart"></i> Purchase Now
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Tab -->
+        <div id="admin" class="tab-content">
+            <div class="container">
+                <!-- Login Section -->
+                <div class="admin-panel" id="loginSection">
+                    <h2><i class="fas fa-lock"></i> Admin Login</h2>
+                    <div class="form-group">
+                        <label for="adminPassword">Admin Password</label>
+                        <input type="password" id="adminPassword" class="form-control" placeholder="Enter admin password">
+                    </div>
+                    <button class="btn btn-primary" id="loginBtn">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
+                    <div id="loginMessage" style="margin-top: 15px; color: #F44336;"></div>
+                </div>
+
+                <!-- Admin Controls Section -->
+                <div class="admin-panel" id="adminControls" style="display: none;">
+                    <h2><i class="fas fa-tools"></i> Admin Controls</h2>
+                    
+                    <div class="form-group">
+                        <label>Generate Key</label>
+                        <div class="key-generation-buttons">
+                            <button class="btn btn-primary" id="lifetimeKeyBtn">
+                                <i class="fas fa-infinity"></i> Generate Lifetime Key
+                            </button>
+                            <button class="btn btn-primary" id="dailyKeyBtn">
+                                <i class="fas fa-calendar-day"></i> Generate Daily Key
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-top: 30px; margin-bottom: 15px;"><i class="fas fa-history"></i> Key History</h3>
+                    <div class="table-container">
+                        <table class="key-table">
+                            <thead>
+                                <tr>
+                                    <th>Key</th>
+                                    <th>Generated</th>
+                                    <th>Expires</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="keyTableBody">
+                                <!-- Keys will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Key Verification Section -->
+                <div class="key-verification admin-panel" id="keyVerificationSection" style="display: none;">
+                    <h2><i class="fas fa-shield-alt"></i> Key Generation Verification</h2>
+                    <div class="form-group">
+                        <label for="secretKey">Enter Secret Key to Generate Key</label>
+                        <input type="password" id="secretKey" class="form-control" placeholder="Enter secret key">
+                    </div>
+                    <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+                        <button class="btn btn-primary" id="confirmKeyBtn">
+                            <i class="fas fa-check"></i> Confirm
+                        </button>
+                        <button class="btn btn-secondary" id="cancelKeyBtn">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                    <div id="keyVerificationMessage" style="margin-top: 15px; color: #F44336; text-align: center;"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Meteorite Key System &copy; 2025 | All keys must be generated through work.ink</p>
+        </div>
+    </footer>
+
+    <script>
+        // Configuration - Connect to backend server
+        let ADMIN_PASSWORD = null;
+        let SECRET_KEY = null;
+        let WORK_INC_URL = "";
+        
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAXzTY9uE-1U9wC6BpdAbQVqdeGN906fIU",
+            authDomain: "meteoritekeys.firebaseapp.com",
+            databaseURL: "https://meteoritekeys-default-rtdb.firebaseio.com",
+            projectId: "meteoritekeys",
+            storageBucket: "meteoritekeys.appspot.com",
+            messagingSenderId: "850085356197",
+            appId: "1:850085356197:web:cabdfc5c3c476bed7fa34c",
+            measurementId: "G-WRNZH3XT3B"
+        };
+
+        // Initialize Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        
+        // DOM Elements
+        const getKeyBtn = document.getElementById('getKeyBtn');
+        const adminPasswordEl = document.getElementById('adminPassword');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginMessageEl = document.getElementById('loginMessage');
+        const loginSection = document.getElementById('loginSection');
+        const adminControlsEl = document.getElementById('adminControls');
+        const lifetimeKeyBtn = document.getElementById('lifetimeKeyBtn');
+        const dailyKeyBtn = document.getElementById('dailyKeyBtn');
+        const keyTableBody = document.getElementById('keyTableBody');
+        const keyVerificationSection = document.getElementById('keyVerificationSection');
+        const secretKeyEl = document.getElementById('secretKey');
+        const confirmKeyBtn = document.getElementById('confirmKeyBtn');
+        const cancelKeyBtn = document.getElementById('cancelKeyBtn');
+        const keyVerificationMessage = document.getElementById('keyVerificationMessage');
+        const toastContainer = document.getElementById('toastContainer');
+        
+        // Key data storage
+        let currentKey = null;
+        let keyHistory = [];
+        let adminKeyHistory = [];
+        let pendingKeyType = null;
+        let isAdminLoggedIn = false;
+        
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('Initializing page...');
+            
+            // Get work URL from server - fallback if no server
+            try {
+                const workUrlResponse = await fetch('/work-url');
+                const workUrlData = await workUrlResponse.json();
+                if (workUrlResponse.ok) {
+                    WORK_INC_URL = workUrlData.workUrl;
+                    console.log('Work URL loaded:', WORK_INC_URL);
+                }
+            } catch (error) {
+                console.error('Failed to get work URL from server:', error);
+                // Fallback URL
+                WORK_INC_URL = "https://work.ink/example";
+            }
+            
+            // Load keys from Firebase
+            loadKeysFromFirebase();
+            loadAdminKeysFromFirebase();
+            
+            // Check if we're returning from work.ink with a new key
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('keyGenerated') && urlParams.get('keyGenerated') === 'true') {
+                generateKey('daily', false);
+                showToast('24 hour key successfully generated, have fun!', 'success');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            
+            setupEventListeners();
+        });
+        
+        // Load user keys from Firebase
+        function loadKeysFromFirebase() {
+            const keysRef = database.ref('keys');
+            keysRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    keyHistory = Object.values(data);
+                    if (isAdminLoggedIn) {
+                        updateKeyTable();
+                    }
+                    
+                    // Check current key from local storage
+                    const savedCurrentKey = JSON.parse(localStorage.getItem('currentKey') || 'null');
+                    if (savedCurrentKey) {
+                        const keyExists = keyHistory.some(k => k.id === savedCurrentKey.id);
+                        if (keyExists) {
+                            currentKey = savedCurrentKey;
+                            updateKeyDisplay();
+                        } else {
+                            currentKey = null;
+                            localStorage.removeItem('currentKey');
+                            showKeyExpired();
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load admin keys from Firebase
+        function loadAdminKeysFromFirebase() {
+            const adminKeysRef = database.ref('admin_keys');
+            adminKeysRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    adminKeyHistory = Object.values(data);
+                    if (isAdminLoggedIn) {
+                        updateKeyTable();
+                    }
+                }
+            });
+        }
+        
+        // Save key to Firebase
+        function saveKeyToFirebase(key) {
+            const keysRef = database.ref('keys');
+            keysRef.child(key.id).set(key)
+                .then(() => console.log('Key saved to Firebase'))
+                .catch((error) => {
+                    console.error('Error saving key to Firebase:', error);
+                    showToast('Error saving key to database', 'error');
+                });
+        }
+        
+        // Save admin key to Firebase
+        function saveAdminKeyToFirebase(key) {
+            const adminKeysRef = database.ref('admin_keys');
+            adminKeysRef.child(key.id).set(key)
+                .then(() => console.log('Admin key saved to Firebase'))
+                .catch((error) => {
+                    console.error('Error saving admin key to Firebase:', error);
+                    showToast('Error saving admin key to database', 'error');
+                });
+        }
+        
+        // Update key in Firebase
+        function updateKeyInFirebase(key) {
+            const ref = key.generatedBy === 'admin' ? database.ref('admin_keys/' + key.id) : database.ref('keys/' + key.id);
+            ref.update(key)
+                .then(() => console.log('Key updated in Firebase'))
+                .catch((error) => {
+                    console.error('Error updating key in Firebase:', error);
+                    showToast('Error updating key in database', 'error');
+                });
+        }
+        
+        // Delete key from Firebase
+        function deleteKeyFromFirebase(key) {
+            const ref = key.generatedBy === 'admin' ? database.ref('admin_keys/' + key.id) : database.ref('keys/' + key.id);
+            ref.remove()
+                .then(() => {
+                    console.log('Key deleted from Firebase');
+                    showToast('Key successfully deleted', 'success');
+                })
+                .catch((error) => {
+                    console.error('Error deleting key from Firebase:', error);
+                    showToast('Error deleting key from database', 'error');
+                });
+        }
+        
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const existingToasts = toastContainer.querySelectorAll('.toast');
+            for (let toast of existingToasts) {
+                if (toast.textContent === message && toast.classList.contains(type)) {
+                    return;
+                }
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => toast.classList.add('show'), 10);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.remove();
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        // Show tab content
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('nav a').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            if (tabId === 'main' && currentKey) {
+                updateKeyDisplay();
+            }
+        }
+        
+        // Check if key is expired
+        function isKeyExpired(key) {
+            if (key.type === 'lifetime') return false;
+            if (key.revoked) return true;
+            
+            const now = new Date();
+            const expiryDate = new Date(key.expires);
+            return now > expiryDate;
+        }
+        
+        // Generate a new key
+        function generateKey(type = 'daily', isAdmin = false) {
+            const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let key = '';
+            
+            for (let i = 0; i < 12; i++) {
+                key += characters.charAt(Math.floor(Math.random() * characters.length));
+            }
+            
+            const now = new Date();
+            let expires;
+            
+            if (type === 'lifetime') {
+                expires = new Date('2099-12-31T23:59:59.999Z');
+            } else {
+                expires = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            }
+            
+            const newKey = {
+                id: key,
+                generated: now.toISOString(),
+                expires: expires.toISOString(),
+                type: type,
+                revoked: false,
+                link: `https://keysystem.com/${key}`,
+                generatedBy: isAdmin ? 'admin' : 'user'
+            };
+            
+            if (!isAdmin) {
+                currentKey = newKey;
+                localStorage.setItem('currentKey', JSON.stringify(currentKey));
+                updateKeyDisplay();
+                saveKeyToFirebase(newKey);
+            } else {
+                saveAdminKeyToFirebase(newKey);
+                const keyTypeDisplay = type === 'lifetime' ? 'Lifetime' : 'Daily';
+                showToast(`${keyTypeDisplay} key generated: ${key}`, 'success');
+            }
+            
+            return newKey;
+        }
+        
+        // Update the key display
+        function updateKeyDisplay() {
+            if (!currentKey) return;
+            
+            if (document.getElementById('main').classList.contains('active')) {
+                const keyDisplay = document.querySelector('.key-display');
+                keyDisplay.innerHTML = `
+                    <h2><i class="fas fa-key"></i> Your Access Key</h2>
+                    <div class="key-value">${currentKey.id}</div>
+                    <div class="expiry-info">
+                        <div>Key expires: <span class="expiry-time">${currentKey.type === 'lifetime' ? 'Never expires' : '24 hours'}</span></div>
+                    </div>
+                    <button class="btn btn-secondary" id="copyBtn">
+                        <i class="fas fa-copy"></i> Copy Key
+                    </button>
+                    <div class="copy-message" id="copyMessage">Key copied to clipboard!</div>
+                `;
+                
+                document.getElementById('copyBtn').addEventListener('click', copyToClipboard);
+                
+                if (currentKey.type !== 'lifetime') {
+                    startExpiryTimer();
+                }
+            }
+        }
+        
+        // Start the expiry timer
+        function startExpiryTimer() {
+            if (window.expiryTimer) {
+                clearInterval(window.expiryTimer);
+            }
+            
+            window.expiryTimer = setInterval(() => {
+                if (currentKey && currentKey.type !== 'lifetime') {
+                    const expiryDate = new Date(currentKey.expires);
+                    const now = new Date();
+                    const diff = expiryDate - now;
+                    
+                    if (diff <= 0 || currentKey.revoked) {
+                        showKeyExpired();
+                        return;
+                    }
+                    
+                    const hours = Math.floor(diff / (1000 * 60 * 60));
+                    const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+                    
+                    const expiryTimeEl = document.querySelector('.expiry-time');
+                    if (expiryTimeEl) {
+                        expiryTimeEl.textContent = `${hours}h ${minutes}m ${seconds}s`;
+                    }
+                }
+            }, 1000);
+        }
+        
+        // Show key expired message
+        function showKeyExpired() {
+            if (window.expiryTimer) {
+                clearInterval(window.expiryTimer);
+            }
+            
+            if (currentKey && currentKey.revoked) {
+                showToast('Your key has been revoked', 'error');
+            } else if (currentKey) {
+                showToast('Your key has expired', 'error');
+            }
+            
+            if (document.getElementById('main').classList.contains('active')) {
+                const keyDisplay = document.querySelector('.key-display');
+                keyDisplay.innerHTML = `
+                    <h2><i class="fas fa-key"></i> Get Your Access Key</h2>
+                    <p style="margin-bottom: 20px;">Complete the work.ink verification to receive your 24-hour access key</p>
+                    <button class="btn btn-primary" id="getKeyBtn">
+                        <i class="fas fa-key"></i> Get Key (Complete work.ink)
+                    </button>
+                `;
+                
+                document.getElementById('getKeyBtn').addEventListener('click', () => {
+                    window.location.href = WORK_INC_URL;
+                });
+                
+                currentKey = null;
+                localStorage.removeItem('currentKey');
+            }
+        }
+        
+        // Copy key to clipboard
+        function copyToClipboard() {
+            if (!currentKey) return;
+            
+            navigator.clipboard.writeText(currentKey.id).then(() => {
+                const copyMessage = document.getElementById('copyMessage');
+                if (copyMessage) {
+                    copyMessage.style.display = 'block';
+                    setTimeout(() => {
+                        copyMessage.style.display = 'none';
+                    }, 2000);
+                }
+            });
+        }
+        
+        // Show key verification section
+        function showKeyVerification(type) {
+            console.log('Setting pendingKeyType to:', type);
+            pendingKeyType = type;
+            adminControlsEl.style.display = 'none';
+            keyVerificationSection.style.display = 'block';
+            secretKeyEl.value = '';
+            keyVerificationMessage.textContent = '';
+            
+            // Update the verification title to show what type of key will be generated
+            const verificationTitle = keyVerificationSection.querySelector('h2');
+            const keyTypeDisplay = type === 'lifetime' ? 'Lifetime' : 'Daily';
+            verificationTitle.innerHTML = `<i class="fas fa-shield-alt"></i> Generate ${keyTypeDisplay} Key - Verification Required`;
+        }
+        
+        // Hide key verification section
+        function hideKeyVerification() {
+            adminControlsEl.style.display = 'block';
+            keyVerificationSection.style.display = 'none';
+        }
+        
+        // Verify secret key with proper error handling and key generation
+        async function verifySecretKey() {
+            const enteredKey = secretKeyEl.value.trim();
+            
+            if (!enteredKey) {
+                keyVerificationMessage.textContent = 'Please enter a secret key';
+                showToast('Please enter a secret key', 'error');
+                return;
+            }
+            
+            console.log('Current pendingKeyType before verification:', pendingKeyType);
+            
+            try {
+                // Get secret key from server using stored admin password
+                const response = await fetch('/admin-action', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        password: window.adminPassword,
+                        action: 'reveal-secret'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (enteredKey === data.secret) {
+                        // Store the key type before hiding verification
+                        const keyTypeToGenerate = pendingKeyType;
+                        console.log('Key type to generate:', keyTypeToGenerate);
+                        
+                        hideKeyVerification();
+                        
+                        // Use stored key type and ensure it's valid
+                        if (keyTypeToGenerate && (keyTypeToGenerate === 'lifetime' || keyTypeToGenerate === 'daily')) {
+                            console.log('Generating key type:', keyTypeToGenerate);
+                            const generatedKey = generateKey(keyTypeToGenerate, true);
+                            
+                            if (generatedKey) {
+                                console.log('Successfully generated key:', generatedKey.id, 'Type:', generatedKey.type);
+                                // Clear pending key type after successful generation
+                                pendingKeyType = null;
+                            } else {
+                                console.error('Failed to generate key');
+                                showToast('Failed to generate key', 'error');
+                            }
+                        } else {
+                            console.error('Invalid keyTypeToGenerate:', keyTypeToGenerate);
+                            showToast('Invalid key type selected', 'error');
+                        }
+                        
+                    } else {
+                        keyVerificationMessage.textContent = 'Incorrect secret key';
+                        showToast('Incorrect secret key entered', 'error');
+                    }
+                } else {
+                    // Fallback for when server is not available
+                    const fallbackSecret = 'ADMIN_SECRET_2025'; // You can change this
+                    if (enteredKey === fallbackSecret) {
+                        const keyTypeToGenerate = pendingKeyType;
+                        hideKeyVerification();
+                        
+                        if (keyTypeToGenerate && (keyTypeToGenerate === 'lifetime' || keyTypeToGenerate === 'daily')) {
+                            const generatedKey = generateKey(keyTypeToGenerate, true);
+                            if (generatedKey) {
+                                pendingKeyType = null;
+                            }
+                        }
+                    } else {
+                        keyVerificationMessage.textContent = 'Incorrect secret key';
+                        showToast('Incorrect secret key entered', 'error');
+                    }
+                }
+            } catch (error) {
+                console.error('Secret key verification error:', error);
+                // Fallback verification
+                const fallbackSecret = 'ADMIN_SECRET_2025';
+                if (enteredKey === fallbackSecret) {
+                    const keyTypeToGenerate = pendingKeyType;
+                    hideKeyVerification();
+                    
+                    if (keyTypeToGenerate && (keyTypeToGenerate === 'lifetime' || keyTypeToGenerate === 'daily')) {
+                        const generatedKey = generateKey(keyTypeToGenerate, true);
+                        if (generatedKey) {
+                            pendingKeyType = null;
+                        }
+                    }
+                } else {
+                    keyVerificationMessage.textContent = 'Connection error - using fallback verification';
+                    showToast('Failed to connect to server for verification', 'error');
+                }
+            }
+        }
+        
+        // Verify admin password with improved error handling
+        async function checkAdminPassword() {
+            const password = adminPasswordEl.value.trim();
+            console.log('Attempting admin login with password length:', password.length);
+            
+            if (!password) {
+                loginMessageEl.textContent = 'Please enter a password';
+                showToast('Please enter a password', 'error');
+                return;
+            }
+            
+            try {
+                console.log('Sending admin login request to server...');
+                const response = await fetch('/admin-action', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        password: password,
+                        action: 'reveal-secret'
+                    }),
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const responseData = await response.json();
+                    console.log('Admin login successful!');
+                    
+                    // Successful login
+                    showAdminPanel();
+                    window.adminPassword = password;
+                    adminPasswordEl.value = '';
+                    showToast('Admin login successful', 'success');
+                    
+                    return responseData.secret;
+                } else {
+                    throw new Error('Server authentication failed');
+                }
+                
+            } catch (error) {
+                console.error('Admin login error:', error);
+                
+                // Fallback authentication
+                const fallbackPassword = 'MeteoriteIsTheBestUncExecutor#1'; // You can change this
+                if (password === fallbackPassword) {
+                    showAdminPanel();
+                    window.adminPassword = password;
+                    adminPasswordEl.value = '';
+                    showToast('Admin login successful (fallback)', 'success');
+                } else {
+                    loginMessageEl.textContent = 'Incorrect admin password';
+                    showToast('Incorrect admin password', 'error');
+                    adminPasswordEl.value = '';
+                    window.adminPassword = null;
+                }
+                
+                return null;
+            }
+        }
+        
+        // Show admin panel after successful login
+        function showAdminPanel() {
+            adminControlsEl.style.display = 'block';
+            loginSection.style.display = 'none';
+            loginMessageEl.textContent = '';
+            isAdminLoggedIn = true;
+            updateKeyTable(); // Load the table with existing keys
+        }
+        
+        // Revoke a key
+        function revokeKey(key) {
+            const updatedKey = {
+                ...key,
+                revoked: true
+            };
+            
+            updateKeyInFirebase(updatedKey);
+            
+            if (currentKey && currentKey.id === key.id) {
+                currentKey.revoked = true;
+                localStorage.setItem('currentKey', JSON.stringify(currentKey));
+                showKeyExpired();
+            }
+            
+            if (key.generatedBy === 'admin') {
+                adminKeyHistory = adminKeyHistory.map(k => k.id === key.id ? updatedKey : k);
+            } else {
+                keyHistory = keyHistory.map(k => k.id === key.id ? updatedKey : k);
+            }
+            
+            updateKeyTable();
+            showToast('Key successfully revoked', 'success');
+        }
+        
+        // Delete a key
+        function deleteKey(key) {
+            if (confirm(`Are you sure you want to permanently delete key ${key.id}?`)) {
+                deleteKeyFromFirebase(key);
+                
+                if (currentKey && currentKey.id === key.id) {
+                    currentKey = null;
+                    localStorage.removeItem('currentKey');
+                    showKeyExpired();
+                }
+                
+                if (key.generatedBy === 'admin') {
+                    adminKeyHistory = adminKeyHistory.filter(k => k.id !== key.id);
+                } else {
+                    keyHistory = keyHistory.filter(k => k.id !== key.id);
+                }
+                
+                updateKeyTable();
+            }
+        }
+        
+        // Update key history table
+        function updateKeyTable() {
+            if (!isAdminLoggedIn) return;
+            
+            keyTableBody.innerHTML = '';
+            
+            const allKeys = [...adminKeyHistory, ...keyHistory];
+            
+            if (allKeys.length === 0) {
+                keyTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 20px; color: #777;">
+                            No keys generated yet
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            allKeys.forEach(key => {
+                const row = document.createElement('tr');
+                
+                const generatedDate = new Date(key.generated);
+                const expiryDate = new Date(key.expires);
+                
+                let status = '';
+                let statusClass = '';
+                
+                if (key.revoked) {
+                    status = 'Revoked';
+                    statusClass = 'status-revoked';
+                } else if (key.type === 'lifetime') {
+                    status = 'Lifetime';
+                    statusClass = 'status-lifetime';
+                } else if (isKeyExpired(key)) {
+                    status = 'Expired';
+                    statusClass = 'status-expired';
+                } else {
+                    status = 'Valid';
+                    statusClass = 'status-valid';
+                }
+                
+                row.innerHTML = `
+                    <td title="${key.id}">${key.id}</td>
+                    <td>${generatedDate.toLocaleString()}</td>
+                    <td>${key.type === 'lifetime' ? 'Never' : expiryDate.toLocaleString()}</td>
+                    <td class="${statusClass}">${status}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-warning btn-sm revoke-btn" data-key="${key.id}" data-generatedby="${key.generatedBy}" ${key.revoked ? 'disabled' : ''}>
+                                <i class="fas fa-ban"></i> Revoke
+                            </button>
+                            <button class="btn btn-danger btn-sm delete-btn" data-key="${key.id}" data-generatedby="${key.generatedBy}">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                keyTableBody.appendChild(row);
+            });
+            
+            // Add event listeners to the new buttons
+            document.querySelectorAll('.revoke-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const keyId = e.target.closest('button').getAttribute('data-key');
+                    const generatedBy = e.target.closest('button').getAttribute('data-generatedby');
+                    
+                    const key = generatedBy === 'admin' 
+                        ? adminKeyHistory.find(k => k.id === keyId)
+                        : keyHistory.find(k => k.id === keyId);
+                    
+                    if (key && !key.revoked) {
+                        revokeKey(key);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const keyId = e.target.closest('button').getAttribute('data-key');
+                    const generatedBy = e.target.closest('button').getAttribute('data-generatedby');
+                    
+                    const key = generatedBy === 'admin' 
+                        ? adminKeyHistory.find(k => k.id === keyId)
+                        : keyHistory.find(k => k.id === keyId);
+                    
+                    if (key) {
+                        deleteKey(key);
+                    }
+                });
+            });
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Get key button - redirect to work.ink
+            if (getKeyBtn) {
+                getKeyBtn.addEventListener('click', () => {
+                    window.location.href = WORK_INC_URL;
+                });
+            }
+            
+            // Admin login
+            loginBtn.addEventListener('click', checkAdminPassword);
+            adminPasswordEl.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkAdminPassword();
+                }
+            });
+            
+            // Admin key generation with proper type setting
+            lifetimeKeyBtn.addEventListener('click', () => {
+                console.log('Lifetime key button clicked');
+                showKeyVerification('lifetime');
+            });
+            
+            dailyKeyBtn.addEventListener('click', () => {
+                console.log('Daily key button clicked');
+                showKeyVerification('daily');
+            });
+            
+            // Key verification
+            confirmKeyBtn.addEventListener('click', verifySecretKey);
+            cancelKeyBtn.addEventListener('click', () => {
+                console.log('Key generation cancelled');
+                pendingKeyType = null;
+                hideKeyVerification();
+            });
+            secretKeyEl.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    verifySecretKey();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
